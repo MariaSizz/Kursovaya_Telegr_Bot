@@ -17,20 +17,21 @@ import java.util.List;
 
 @Component
 public class MyScheduler {
-    private Logger logger = LoggerFactory.getLogger(MyScheduler.class);
+    private static final Logger logger = LoggerFactory.getLogger(MyScheduler.class);
     @Autowired
     private NotificationTaskRepository repository;
     @Autowired
     private TelegramBot bot;
+
     @Scheduled(fixedRate = 60000)
-    public void myScheduledTask(){
+    public void myScheduledTask() {
         final List<NotificationTask> currentTasks = repository.getCurrentTasks(LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES));
         if (!currentTasks.isEmpty()) {
             for (NotificationTask task : currentTasks) {
                 SendMessage message = new SendMessage(task.getChatId(), task.getMessage());
                 final SendResponse execute = bot.execute(message);
                 if (execute.isOk()) {
-                    logger.info("Сообщение успешно обработано");
+                    logger.info("Message send successfully");
                 } else logger.info(execute.errorCode() + "");
             }
         }

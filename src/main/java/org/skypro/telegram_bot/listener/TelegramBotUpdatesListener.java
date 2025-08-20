@@ -20,40 +20,39 @@ import java.util.regex.Pattern;
 @Service
 public class TelegramBotUpdatesListener implements UpdatesListener {
 
-    private Logger logger = LoggerFactory.getLogger(TelegramBotUpdatesListener.class);
+    private static final Logger logger = LoggerFactory.getLogger(TelegramBotUpdatesListener.class);
 
     @Autowired
     private TelegramBot telegramBot;
+    private final Pattern pattern = Pattern.compile("(\\d{2}\\.\\d{2}\\.\\d{4}\\s\\d{2}:\\d{2})(\\s+)(.+)");
     @Autowired
     private NotificationTaskRepository repository;
+
     @PostConstruct
     public void init() {
         telegramBot.setUpdatesListener(this);
     }
-    //01.01.2022 20:00 Сделать домашнюю работу
+
     @Override
     public int process(List<Update> updates) {
         updates.forEach(update -> {
-            if (update.message().text() == null) {
-            } else {logger.info("Processing update: {}", update);
-            // Process your updates here
-            final Pattern pattern = Pattern.compile("(\\d{2}\\.\\d{2}\\.\\d{4}\\s\\d{2}:\\d{2})(\\s+)(.+)");
-            final Matcher matcher = pattern.matcher(update.message().text());
-            if (matcher.find()) {
-                NotificationTask task = new NotificationTask();
-                final String date = matcher.group(1);
-                final String message = matcher.group(3);
-                task.setChatId(update.message().chat().id());
-                task.setMessage(message);
-                task.setSentAt(LocalDateTime.parse(date, DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")));
-                logger.info("Was invoked method for create notificationTask");
-                repository.save(task);
-            }
+            if (update.message() != null) {
+                logger.info("Processing update: {}", update);
+                final Matcher matcher = pattern.matcher(update.message().text());
+                if (matcher.find()) {
+                    NotificationTask task = new NotificationTask();
+                    final String date = matcher.group(1);
+                    final String message = matcher.group(3);
+                    task.setChatId(update.message().chat().id());
+                    task.setMessage(message);
+                    task.setSentAt(LocalDateTime.parse(date, DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")));
+                    logger.info("Was invoked method for create notificationTask");
+                    repository.save(task);
+                } else {
+                    logger.warn("Message format is incorrect");
+                }
             }
         });
         return UpdatesListener.CONFIRMED_UPDATES_ALL;
-    }
-    private void scheduler(){
-
     }
 }
